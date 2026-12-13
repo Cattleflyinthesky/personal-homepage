@@ -1,0 +1,21 @@
+# Compose 一次启动两个容器：web（页面）和 proxy（反向代理）
+services:
+  # 1. web：跑个人主页，用前面写的 Dockerfile 构建
+  web:
+    build: .
+    # web 不需要发布端口到宿主机，只在 compose 内部网络里让 proxy 访问
+    expose:
+      - "80"
+
+  # 2. proxy：反向代理，把浏览器的请求转发到 web
+  proxy:
+    image: nginx:1.27-alpine
+    ports:
+      # 把宿主机的 12312 端口映射到 proxy 的 80
+      # 浏览器访问 http://localhost:12312 就进到 proxy
+      - "12312:80"
+    volumes:
+      # 用我们写的配置覆盖 proxy 默认配置，让它转发到 web
+      - ./nginx-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
